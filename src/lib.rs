@@ -18,9 +18,12 @@
 wasefire::applet!();
 
 use opensk::Transport;
+#[cfg(feature = "auto-touch")]
+use portable_atomic_util as _;
 
 mod blink;
 mod env;
+#[cfg(any(feature = "ctap1", not(feature = "auto-touch")))]
 mod touch;
 
 #[allow(dead_code)]
@@ -57,6 +60,15 @@ fn main() -> ! {
                     debug!("Failed to send HID packet: {error}");
                     break;
                 }
+            }
+            #[cfg(feature = "vendor-replug")]
+            if opensk_ctap.env().take_replug_requested() {
+                wink = None;
+                #[cfg(feature = "ctap1")]
+                (u2f = None);
+                drop(opensk_ctap);
+                opensk_ctap = opensk::Ctap::new(env::init());
+                continue;
             }
         }
         #[cfg(feature = "ctap1")]

@@ -23,6 +23,7 @@ MOST_FEATURES=config-command,ctap1,debug,ed25519,es384,fingerprint
 
 echo "Checking that OpenSK builds properly..."
 cargo check --lib --target=thumbv7em-none-eabi
+cargo check --lib --target=thumbv7em-none-eabi --features=auto-touch
 cargo check --lib --target=thumbv7em-none-eabi --features=config-command
 cargo check --lib --target=thumbv7em-none-eabi --features=ctap1
 cargo check --lib --target=thumbv7em-none-eabi --features=debug
@@ -30,7 +31,9 @@ cargo check --lib --target=thumbv7em-none-eabi --features=ed25519
 cargo check --lib --target=thumbv7em-none-eabi --features=es384
 cargo check --lib --target=thumbv7em-none-eabi --features=fingerprint
 cargo check --lib --target=thumbv7em-none-eabi --features=led-1
+cargo check --lib --target=thumbv7em-none-eabi --features=vendor-replug
 cargo check --lib --target=thumbv7em-none-eabi --features="$MOST_FEATURES"
+cargo check --lib --target=thumbv7em-none-eabi --features="$MOST_FEATURES",auto-touch,vendor-replug
 cargo check --manifest-path=libraries/opensk/Cargo.toml
 cargo check --manifest-path=libraries/opensk/Cargo.toml --target=thumbv7em-none-eabi
 
@@ -55,6 +58,8 @@ uv run ruff format --check
 echo "Running Clippy lints..."
 cargo clippy --all-targets --features=test -- -D warnings
 cargo clippy --all-targets --features=test,"$MOST_FEATURES" -- -D warnings
+cargo clippy --all-targets --features=test,auto-touch,vendor-replug -- -D warnings
+cargo clippy --all-targets --features=test,"$MOST_FEATURES",auto-touch,vendor-replug -- -D warnings
 (cd libraries/opensk && cargo clippy --all-targets --no-default-features --features=std -- -D warnings)
 (cd libraries/opensk && cargo clippy --all-targets --features=std -- -D warnings)
 (cd libraries/opensk && cargo clippy --all-targets --all-features -- -D warnings)
@@ -70,6 +75,8 @@ cd ../..
 echo "Running other unit tests..."
 cargo test --lib --features=test
 cargo test --lib --features=test,"$MOST_FEATURES"
+cargo test --lib --features=test,auto-touch,vendor-replug
+cargo test --lib --features=test,"$MOST_FEATURES",auto-touch,vendor-replug
 cargo test --manifest-path=libraries/cbor/Cargo.toml
 
 cargo audit

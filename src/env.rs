@@ -36,6 +36,8 @@ pub(crate) fn init() -> WasefireEnv {
         user_presence: user_presence::init(),
         #[cfg(feature = "fingerprint")]
         fingerprint: fingerprint::init(),
+        #[cfg(feature = "vendor-replug")]
+        replug_requested: false,
     }
 }
 
@@ -45,6 +47,19 @@ pub(crate) struct WasefireEnv {
     user_presence: user_presence::Impl,
     #[cfg(feature = "fingerprint")]
     fingerprint: fingerprint::Impl,
+    #[cfg(feature = "vendor-replug")]
+    replug_requested: bool,
+}
+
+#[cfg(feature = "vendor-replug")]
+impl WasefireEnv {
+    pub(crate) fn request_replug(&mut self) {
+        self.replug_requested = true;
+    }
+
+    pub(crate) fn take_replug_requested(&mut self) -> bool {
+        core::mem::take(&mut self.replug_requested)
+    }
 }
 
 impl Env for WasefireEnv {

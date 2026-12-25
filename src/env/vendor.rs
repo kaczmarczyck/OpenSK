@@ -24,16 +24,38 @@ use opensk::env::Env;
 use sk_cbor::{Value, cbor_map_options, destructure_cbor_map};
 
 const VENDOR_COMMAND_CONFIGURE: u8 = 0x40;
+#[cfg(feature = "vendor-replug")]
+const VENDOR_COMMAND_REPLUG: u8 = 0x42;
+
+#[cfg(feature = "vendor-replug")]
+fn process_vendor_replug(payload: &[u8], replug_requested: &mut bool) -> Vec<u8> {
+    if !payload.is_empty() {
+        return vec![Ctap2StatusCode::CTAP1_ERR_INVALID_LENGTH as u8];
+    }
+    *replug_requested = true;
+    vec![Ctap2StatusCode::CTAP2_OK as u8]
+}
 
 pub fn process_vendor_command(
     env: &mut WasefireEnv,
     bytes: &[u8],
     channel: Channel,
 ) -> Option<Vec<u8>> {
-    if bytes.is_empty() || bytes[0] != VENDOR_COMMAND_CONFIGURE {
-        return None;
+    match bytes.first().copied()? {
+        VENDOR_COMMAND_CONFIGURE => {
+            process_cbor(env, &bytes[1..], channel).unwrap_or_else(|e| Some(vec![e as u8]))
+        }
+        #[cfg(feature = "vendor-replug")]
+        VENDOR_COMMAND_REPLUG => {
+            let mut replug_requested = false;
+            let response = process_vendor_replug(&bytes[1..], &mut replug_requested);
+            if replug_requested {
+                env.request_replug();
+            }
+            Some(response)
+        }
+        _ => None,
     }
-    process_cbor(env, &bytes[1..], channel).unwrap_or_else(|e| Some(vec![e as u8]))
 }
 
 fn process_cbor(
@@ -207,5 +229,22 @@ mod test {
                 0x03 => true,
             }
         );
+    }
+
+    #[cfg(feature = "vendor-replug")]
+    #[test]
+    fn test_vendor_replug_command() {
+        let mut replug_requested = false;
+        assert_eq!(
+            process_vendor_replug(&[0x00], &mut replug_requested),
+            vec![Ctap2StatusCode::CTAP1_ERR_INVALID_LENGTH as u8]
+        );
+        assert!(!replug_requested);
+
+        assert_eq!(
+            process_vendor_replug(&[], &mut replug_requested),
+            vec![Ctap2StatusCode::CTAP2_OK as u8]
+        );
+        assert!(replug_requested);
     }
 }

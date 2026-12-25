@@ -13,22 +13,54 @@
 // limitations under the License.
 
 use opensk::api::connection::RecvStatus;
-use opensk::api::user_presence::{UserPresence, UserPresenceError, UserPresenceWaitResult};
+#[cfg(not(feature = "auto-touch"))]
+use opensk::api::user_presence::UserPresenceError;
+use opensk::api::user_presence::{UserPresence, UserPresenceWaitResult};
+#[cfg(not(feature = "auto-touch"))]
 use opensk::ctap::status_code::Ctap2StatusCode;
+#[cfg(not(feature = "auto-touch"))]
 use wasefire::{scheduling, timer, usb};
 
+#[cfg(not(feature = "auto-touch"))]
 use crate::env::convert_error;
 
+#[cfg(feature = "auto-touch")]
+pub(crate) fn init() -> Impl {
+    Impl
+}
+
+#[cfg(feature = "auto-touch")]
+pub(crate) struct Impl;
+
+#[cfg(feature = "auto-touch")]
+impl UserPresence for Impl {
+    fn check_init(&mut self) {}
+
+    fn wait_with_timeout(
+        &mut self,
+        _packet: &mut [u8; 64],
+        _timeout_ms: usize,
+    ) -> UserPresenceWaitResult {
+        Ok((Ok(()), RecvStatus::Timeout))
+    }
+
+    fn check_complete(&mut self) {}
+}
+
+#[cfg(not(feature = "auto-touch"))]
 pub(crate) fn init() -> Impl {
     Impl(None)
 }
 
+#[cfg(not(feature = "auto-touch"))]
 pub(crate) struct Impl(Option<State>);
 
+#[cfg(not(feature = "auto-touch"))]
 struct State {
     touch: crate::touch::Touch,
 }
 
+#[cfg(not(feature = "auto-touch"))]
 impl UserPresence for Impl {
     fn check_init(&mut self) {
         let touch = crate::touch::Touch::new();
@@ -66,5 +98,22 @@ impl UserPresence for Impl {
 
     fn check_complete(&mut self) {
         self.0 = None;
+    }
+}
+
+#[cfg(all(test, feature = "auto-touch"))]
+mod test {
+    use super::*;
+
+    #[test]
+    fn auto_touch_user_presence_succeeds_immediately() {
+        let mut up = init();
+        up.check_init();
+        let mut packet = [0u8; 64];
+        assert!(matches!(
+            up.wait_with_timeout(&mut packet, 100),
+            Ok((Ok(()), RecvStatus::Timeout))
+        ));
+        up.check_complete();
     }
 }

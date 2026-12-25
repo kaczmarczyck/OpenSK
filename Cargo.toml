@@ -40,6 +40,8 @@ default-features = false
 path = "libraries/cbor"
 
 [features]
+# Testing/dev only (see tools/ctap-tester/README.md): auto-approves user presence.
+auto-touch = []
 config-command = ["opensk/config_command"]
 ctap1 = ["opensk/ctap1"]
 debug = ["opensk/debug_ctap"]
@@ -48,3 +50,5 @@ es384 = ["opensk/es384"]
 fingerprint = ["dep:wasefire-common", "opensk/fingerprint", "wasefire/api-fingerprint-matcher"]
 led-1 = []
 test = ["wasefire/test"]
+# Testing/dev only (see tools/ctap-tester/README.md): vendor 0x42 soft replug.
+vendor-replug = []

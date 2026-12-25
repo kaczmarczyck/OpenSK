@@ -1,0 +1,43 @@
+[package]
+name = "ctap-tester"
+version = "0.1.0"
+edition = "2024"
+license = "Apache-2.0"
+publish = false
+description = "Dual software and USB HID test runner for FIDO2/CTAP security keys"
+
+[features]
+default = ["software", "software_bio", "usb"]
+software = [
+    "dep:opensk",
+    "dep:wasefire-store",
+    "opensk/std",
+    "opensk/config_command",
+    "opensk/ctap1",
+    "opensk/es384",
+    "opensk/software_crypto_ed25519",
+    "opensk/vendor_hid",
+]
+software_bio = ["software", "opensk/fingerprint"]
+usb = ["dep:hidapi"]
+
+[dependencies]
+aes = "0.9.0"
+cbc = "0.2.0"
+clap = { version = "4", features = ["derive"] }
+hidapi = { version = "2.6", optional = true }
+hkdf = "0.13.0"
+hmac = "0.13.0"
+opensk = { path = "../../libraries/opensk", default-features = false, optional = true }
+p256 = { version = "0.14.0", features = ["ecdh", "ecdsa"] }
+p384 = { version = "0.14.0", features = ["ecdsa"] }
+rand = "0.10.1"
+rand_core = "0.10.1"
+serde = { version = "1", features = ["derive"] }
+sha2 = "0.11.0"
+sk-cbor = { path = "../../libraries/cbor" }
+toml = "0.8"
+wasefire-store = { version = "0.2.4", features = ["std"], optional = true }
+
+[workspace]
+members = ["."]

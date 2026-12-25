@@ -12,19 +12,38 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
+#[cfg(not(feature = "auto-touch"))]
 use core::sync::atomic::Ordering::Relaxed;
 
+#[cfg(not(feature = "auto-touch"))]
 use portable_atomic_util::Arc;
-#[cfg(not(feature = "fingerprint"))]
+#[cfg(all(not(feature = "auto-touch"), not(feature = "fingerprint")))]
 use wasefire::button;
-#[cfg(feature = "fingerprint")]
+#[cfg(all(not(feature = "auto-touch"), feature = "fingerprint"))]
 use wasefire::fingerprint as button;
+#[cfg(not(feature = "auto-touch"))]
 use wasefire::sync::{AtomicBool, Mutex};
 
+#[cfg(feature = "auto-touch")]
+pub(crate) struct Touch;
+
+#[cfg(feature = "auto-touch")]
+impl Touch {
+    pub(crate) fn new() -> Self {
+        Touch
+    }
+
+    pub(crate) fn is_present(&self) -> bool {
+        true
+    }
+}
+
+#[cfg(not(feature = "auto-touch"))]
 pub(crate) struct Touch {
     touched: Arc<AtomicBool>,
 }
 
+#[cfg(not(feature = "auto-touch"))]
 impl Touch {
     pub(crate) fn new() -> Self {
         Touch {
@@ -37,6 +56,7 @@ impl Touch {
     }
 }
 
+#[cfg(not(feature = "auto-touch"))]
 impl Drop for Touch {
     fn drop(&mut self) {
         if Arc::strong_count(&self.touched) == 2 {
@@ -46,14 +66,17 @@ impl Drop for Touch {
     }
 }
 
+#[cfg(not(feature = "auto-touch"))]
 static STATE: Mutex<Option<State>> = Mutex::new(None);
 
+#[cfg(not(feature = "auto-touch"))]
 struct State {
     button: button::Listener<Handler>,
     _blink: crate::blink::Blink,
     touched: Arc<AtomicBool>,
 }
 
+#[cfg(not(feature = "auto-touch"))]
 impl State {
     fn start(this: &mut Option<State>) -> Arc<AtomicBool> {
         match this {
@@ -84,8 +107,10 @@ impl State {
     }
 }
 
+#[cfg(not(feature = "auto-touch"))]
 struct Handler;
 
+#[cfg(not(feature = "auto-touch"))]
 impl button::Handler for Handler {
     #[cfg(not(feature = "fingerprint"))]
     fn event(&self, state: button::State) {
@@ -96,5 +121,16 @@ impl button::Handler for Handler {
     #[cfg(feature = "fingerprint")]
     fn event(&self) {
         State::touch(&mut STATE.lock());
+    }
+}
+
+#[cfg(all(test, feature = "auto-touch"))]
+mod test {
+    use super::*;
+
+    #[test]
+    fn auto_touch_is_immediately_present() {
+        let touch = Touch::new();
+        assert!(touch.is_present());
     }
 }
